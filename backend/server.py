@@ -630,6 +630,116 @@ async def inspect(file: UploadFile = File(...), user: dict = Depends(get_current
         return {"error": "parse_failed", "raw": text[:500]}
 
 
+# ----------------------------- AI: Document AI (Invoice / B/L / Customs / Export) -----------------------------
+DOC_SYS = (
+    "You are an expert trade-document analyst for Japanese vehicle exports to Mongolia. "
+    "You read invoices, Bills of Lading (B/L), customs declarations and export certificates."
+)
+
+DOC_LABELS = {
+    "invoice": "Commercial Invoice",
+    "bill_of_lading": "Bill of Lading (B/L)",
+    "customs": "Customs Declaration",
+    "export_certificate": "Export Certificate",
+    "other": "Trade Document",
+}
+
+
+@api.post("/ai/document")
+async def ai_document(file: UploadFile = File(...), doc_type: str = "other",
+                      user: dict = Depends(get_current_user)):
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(status_code=503, detail="AI тохируулагдаагүй байна")
+    raw = await file.read()
+    if len(raw) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Файл хэт том байна (8MB max)")
+    b64 = base64.b64encode(raw).decode()
+    label = DOC_LABELS.get(doc_type, DOC_LABELS["other"])
+    prompt = (
+        f"This is a {label}. Read it and return a single JSON object only (no markdown) with keys: "
+        "doc_type (string), parties (array of {role, name}), reference_no (string), "
+        "dates (array of {label, value}), amounts (array of {label, value, currency}), "
+        "vehicle (object with make, model, year, vin, chassis if present else empty strings), "
+        "key_fields (object of any other important field:value pairs), "
+        "summary_mn (Mongolian 2-3 sentence summary of the document and any risks/notes). "
+        "Use empty strings/arrays when a field is absent."
+    )
+    try:
+        chat = make_chat(f"doc-{user['_id']}-{uuid.uuid4()}", DOC_SYS)
+        resp = await chat.send_message(UserMessage(text=prompt, file_contents=[ImageContent(image_base64=b64)]))
+        text = resp if isinstance(resp, str) else str(resp)
+    except Exception as e:
+        logger.exception("document parse failed")
+        raise HTTPException(status_code=502, detail=f"AI алдаа: {e}")
+    import json, re
+    parsed = None
+    try:
+        parsed = json.loads(text)
+    except Exception:
+        mm = re.search(r"\{[\s\S]*\}", text)
+        if mm:
+            try:
+                parsed = json.loads(mm.group(0))
+            except Exception:
+                parsed = None
+    if parsed is None:
+        return {"error": "parse_failed", "raw": text[:500]}
+    rec = {"id": str(uuid.uuid4()), "user_id": str(user["_id"]), "doc_type": doc_type,
+           "filename": file.filename, "data": parsed,
+           "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.documents.insert_one(dict(rec))
+    rec.pop("_id", None)
+    return rec
+
+
+@api.get("/documents")
+async def list_documents(user: dict = Depends(get_current_user)):
+    return await db.documents.find({"user_id": str(user["_id"])}, {"_id": 0}).sort("created_at", -1).to_list(100)
+
+
+@api.delete("/documents/{doc_id}")
+async def delete_document(doc_id: str, user: dict = Depends(get_current_user)):
+    await db.documents.delete_one({"id": doc_id, "user_id": str(user["_id"])})
+    return {"ok": True}
+
+
+# ----------------------------- Dealer CRM (customers / leads) -----------------------------
+class CustomerIn(BaseModel):
+    name: str
+    phone: str = ""
+    email: str = ""
+    stage: str = "lead"  # lead | contacted | negotiating | won | lost
+    interest: str = ""
+    budget_mnt: float = 0
+    notes: str = ""
+
+
+@api.get("/customers")
+async def list_customers(user: dict = Depends(get_current_user)):
+    return await db.customers.find({"user_id": str(user["_id"])}, {"_id": 0}).sort("created_at", -1).to_list(500)
+
+
+@api.post("/customers")
+async def create_customer(body: CustomerIn, user: dict = Depends(get_current_user)):
+    doc = {"id": str(uuid.uuid4()), "user_id": str(user["_id"]), **body.model_dump(),
+           "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.customers.insert_one(dict(doc))
+    doc.pop("_id", None)
+    return doc
+
+
+@api.put("/customers/{cid}")
+async def update_customer(cid: str, body: CustomerIn, user: dict = Depends(get_current_user)):
+    await db.customers.update_one({"id": cid, "user_id": str(user["_id"])}, {"$set": body.model_dump()})
+    return await db.customers.find_one({"id": cid}, {"_id": 0})
+
+
+@api.delete("/customers/{cid}")
+async def delete_customer(cid: str, user: dict = Depends(get_current_user)):
+    await db.customers.delete_one({"id": cid, "user_id": str(user["_id"])})
+    return {"ok": True}
+
+
 app.include_router(api)
 app.add_middleware(
     CORSMiddleware, allow_origins=["*"], allow_credentials=False,
@@ -675,6 +785,14 @@ async def seed_user_data(uid: str):
         await db.notifications.insert_many([{"id": str(uuid.uuid4()), "user_id": uid, "read": i > 1,
                                              "created_at": (now - timedelta(hours=i)).isoformat(), **n}
                                             for i, n in enumerate(SEED_NOTIFS)])
+    if await db.customers.count_documents({"user_id": uid}) == 0:
+        now = datetime.now(timezone.utc).isoformat()
+        seed_customers = [
+            {"name": "Батбаяр", "phone": "9911-2233", "email": "", "stage": "negotiating", "interest": "Toyota Alphard 2020", "budget_mnt": 160000000, "notes": "Сар дотор авна"},
+            {"name": "Энхтуяа", "phone": "8800-4455", "email": "", "stage": "won", "interest": "Lexus RX450h", "budget_mnt": 170000000, "notes": "Худалдсан"},
+            {"name": "Ганзориг", "phone": "9090-7766", "email": "", "stage": "lead", "interest": "Prius α", "budget_mnt": 55000000, "notes": ""},
+        ]
+        await db.customers.insert_many([{"id": str(uuid.uuid4()), "user_id": uid, "created_at": now, **c} for c in seed_customers])
 
 
 @app.on_event("startup")

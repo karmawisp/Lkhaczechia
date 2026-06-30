@@ -9,6 +9,8 @@ import Calculator from "@/pages/Calculator";
 import Auctions from "@/pages/Auctions";
 import Vehicles from "@/pages/Vehicles";
 import Inspector from "@/pages/Inspector";
+import Documents from "@/pages/Documents";
+import CRM from "@/pages/CRM";
 import Assistant from "@/pages/Assistant";
 import Studio from "@/pages/Studio";
 import Billing from "@/pages/Billing";
@@ -50,6 +52,8 @@ function App() {
           <Route path="/calculator" element={<Shell><Calculator /></Shell>} />
           <Route path="/auctions" element={<Shell><Auctions /></Shell>} />
           <Route path="/inspector" element={<Shell><Inspector /></Shell>} />
+          <Route path="/documents" element={<Shell><Documents /></Shell>} />
+          <Route path="/crm" element={<Shell><CRM /></Shell>} />
           <Route path="/vehicles" element={<Shell><Vehicles /></Shell>} />
           <Route path="/assistant" element={<Shell><Assistant /></Shell>} />
           <Route path="/studio" element={<Shell><Studio /></Shell>} />
