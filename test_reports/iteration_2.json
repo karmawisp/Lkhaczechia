@@ -1,0 +1,31 @@
+{
+  "summary": "Frontend E2E validation of two NEW features (AI Inspector + Admin opportunity management) plus regression of nav and demo login. All targeted flows PASS. Admin login -> /inspector -> upload car.jpg -> click inspector-analyze -> inspector-result panel rendered with full parsed data (year=2018, make='Toyota', model='Prius', engine=1800cc, mileage=65,000km, Grade=4.5, auction=¥850,000, equipment chips, damage_notes, Mongolian summary). Click inspector-to-calc navigated to /calculator, toast 'Inspector-ийн утгууд ачааллаа' shown, engineCC input prefilled to 1,800. /admin add form: filled opp-make/model/source/cost/sell, clicked opp-add -> opp-admin-row count went 8->9, new TEST_Mazda Demio row visible with computed margin 25%; clicked opp-del-<id> -> row removed, 'Устгалаа' toast shown. Demo login via auth-demo navigated to /dashboard; nav-calculator and nav-auctions worked. nav-admin link is correctly hidden for demo user. Direct nav to /admin renders page shell BUT backend RBAC properly rejects all admin/* calls with 403 and shows 'Admin only' toast on add attempt.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/admin (non-admin user)", "issues": ["Demo user can directly visit /admin URL and see the empty page shell (form is rendered, lists empty due to 403). Frontend should ideally Navigate('/dashboard') when user.role !== 'admin'. Backend RBAC works correctly; this is purely a UX/security-hardening hint."]},
+      {"screen": "Dashboard/Calculator charts", "issues": ["Recharts still emits 'width(-1) and height(-1)' console warnings on initial mount (already noted in iteration_1, not blocking)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/backend_test.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Optional UX: in /app/frontend/src/pages/Admin.jsx (or App.js Protected wrapper) redirect non-admin users away from /admin instead of rendering the empty shell.",
+    "Optional: silence Recharts width/height warnings by giving ResponsiveContainer a min-height (carryover from iteration_1)."
+  ],
+  "critical_code_review_comments": [
+    "Inspector.jsx correctly filters non-finite prefill values before merging into Calculator state (good defensive guard).",
+    "Calculator.jsx prefill useEffect runs once on mount with empty deps; correct - location.state is read once and not re-applied on re-renders.",
+    "Admin.jsx `In` component places data-testid directly on the <input/>, NOT on the <label/>. Selectors must use [data-testid=\"opp-cost\"] (not [data-testid=\"opp-cost\"] input). Documented for next agent.",
+    "/api/admin/opportunities POST/DELETE protected by admin role (verified by 403 responses observed when demo user attempted)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped per request)", "frontend": "100% of targeted flows (Inspector upload+analyze+to-calc prefill, Admin opp add/delete, demo login + nav regression, RBAC nav hiding)"},
+  "test_credentials": "admin@autoprofit.ai/admin123, demo@autoprofit.ai/demo123 - both working",
+  "seed_data_creation": "Test created one TEST_Mazda Demio opportunity and deleted it in same run (DB clean). One residual auto-registered user (test_d958dfcd@example.com) from iteration_1 still visible in users table - harmless.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Inspector AI inspection took ~5-10s on warm cache (well under the 90s timeout). data-testid selectors for Admin opp form are on the <input> element directly: opp-make, opp-model, opp-source, opp-cost, opp-sell (NOT a wrapping label). Demo user can land on /admin URL but all admin API calls return 403; consider adding client-side role guard.",
+  "rca of the issue": "n/a - no bugs found in either new feature."
+}

@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -16,8 +17,21 @@ const GROUPS = {
 
 export default function Calculator() {
   const qc = useQueryClient();
+  const location = useLocation();
   const [values, setValues] = useState(DEFAULT_VALUES);
   const [fxLoading, setFxLoading] = useState(false);
+
+  useEffect(() => {
+    const pf = location.state?.prefill;
+    if (pf) {
+      const clean = Object.fromEntries(Object.entries(pf).filter(([, v]) => v != null && Number.isFinite(v)));
+      if (Object.keys(clean).length) {
+        setValues((p) => ({ ...p, ...clean }));
+        toast.success("Inspector-ийн утгууд ачааллаа");
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const calc = useMemo(() => calculate(values), [values]);
   const pos = calc.profit >= 0;

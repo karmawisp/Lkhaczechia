@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Calculator, ScanLine, Car, Sparkles, Wand2,
-  CreditCard, Bell, Shield, LogOut, Menu, X,
+  CreditCard, Bell, Shield, LogOut, Menu, X, Search,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 
@@ -10,6 +10,7 @@ const NAV = [
   { to: "/dashboard", label: "Самбар", icon: LayoutDashboard },
   { to: "/calculator", label: "Тооцоолуур", icon: Calculator },
   { to: "/auctions", label: "Аукцион", icon: ScanLine },
+  { to: "/inspector", label: "AI Inspector", icon: Search },
   { to: "/vehicles", label: "Миний машинууд", icon: Car },
   { to: "/assistant", label: "AI Туслах", icon: Sparkles },
   { to: "/studio", label: "AI Студи", icon: Wand2 },

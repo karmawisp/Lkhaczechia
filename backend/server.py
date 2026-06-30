@@ -1,5 +1,6 @@
 import os
 import uuid
+import base64
 import logging
 import bcrypt
 import jwt
@@ -11,13 +12,13 @@ from dotenv import load_dotenv
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
 
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, Response
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, Response, UploadFile, File
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from bson import ObjectId
 from pydantic import BaseModel, EmailStr, Field
 
-from emergentintegrations.llm.chat import LlmChat, UserMessage
+from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
 from emergentintegrations.payments.stripe.checkout import (
     StripeCheckout, CheckoutSessionRequest, CheckoutStatusResponse,
 )
@@ -555,6 +556,78 @@ async def admin_stats(admin: dict = Depends(require_admin)):
 async def admin_users(admin: dict = Depends(require_admin)):
     users = await db.users.find({}, {"password_hash": 0}).sort("created_at", -1).to_list(500)
     return [public_user(u) for u in users]
+
+
+class OppIn(BaseModel):
+    make: str
+    model: str
+    auction_jpy: float = 0
+    cost_mnt: float = 0
+    sell_mnt: float = 0
+    profit_mnt: float = 0
+    margin: float = 0
+    hot: bool = False
+    source: str = ""
+
+
+@api.post("/admin/opportunities")
+async def admin_add_opp(body: OppIn, admin: dict = Depends(require_admin)):
+    doc = {"id": str(uuid.uuid4()), **body.model_dump()}
+    await db.opportunities.insert_one(dict(doc))
+    doc.pop("_id", None)
+    return doc
+
+
+@api.delete("/admin/opportunities/{opp_id}")
+async def admin_del_opp(opp_id: str, admin: dict = Depends(require_admin)):
+    await db.opportunities.delete_one({"id": opp_id})
+    await db.watchlist.delete_many({"opp_id": opp_id})
+    return {"ok": True}
+
+
+# ----------------------------- AI: Inspector (Auction sheet OCR / Vision) -----------------------------
+INSPECT_SYS = (
+    "You are an expert Japanese car-auction sheet inspector. You read auction sheets, "
+    "vehicle photos and documents, then extract structured data for Mongolian importers."
+)
+
+
+@api.post("/ai/inspect")
+async def inspect(file: UploadFile = File(...), user: dict = Depends(get_current_user)):
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(status_code=503, detail="AI тохируулагдаагүй байна")
+    raw = await file.read()
+    if len(raw) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Зураг хэт том байна (8MB max)")
+    b64 = base64.b64encode(raw).decode()
+    prompt = (
+        "Analyze this car auction sheet / vehicle image. Extract data and return a single JSON object only "
+        "(no markdown) with keys: make (string), model (string), year (int), engine_cc (int, 0 if unknown), "
+        "mileage_km (int, 0 if unknown), grade (string e.g. '4.5' or '' if none), "
+        "equipment (array of up to 6 short Mongolian strings), "
+        "damage_notes (Mongolian string describing condition/damage), "
+        "auction_estimate_jpy (int best-guess auction price in JPY, 0 if unknown), "
+        "summary_mn (Mongolian 2-sentence assessment). If the image is not a car/auction sheet, "
+        "set make='' and summary_mn explaining what was seen."
+    )
+    try:
+        chat = make_chat(f"inspect-{user['_id']}-{uuid.uuid4()}", INSPECT_SYS)
+        resp = await chat.send_message(UserMessage(text=prompt, file_contents=[ImageContent(image_base64=b64)]))
+        text = resp if isinstance(resp, str) else str(resp)
+    except Exception as e:
+        logger.exception("inspect failed")
+        raise HTTPException(status_code=502, detail=f"AI алдаа: {e}")
+    import json, re
+    try:
+        return json.loads(text)
+    except Exception:
+        m = re.search(r"\{[\s\S]*\}", text)
+        if m:
+            try:
+                return json.loads(m.group(0))
+            except Exception:
+                pass
+        return {"error": "parse_failed", "raw": text[:500]}
 
 
 app.include_router(api)
