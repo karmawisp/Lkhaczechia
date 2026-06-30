@@ -5,6 +5,7 @@ import {
   CreditCard, Bell, Shield, LogOut, Menu, X, Search,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import Copilot from "@/components/Copilot";
 
 const NAV = [
   { to: "/dashboard", label: "Самбар", icon: LayoutDashboard },
@@ -105,6 +106,7 @@ export default function AppShell({ children }) {
           <div className="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-8">{children}</div>
         </main>
       </div>
+      <Copilot />
     </div>
   );
 }

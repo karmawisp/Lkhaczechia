@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { ScanLine, Upload, Sparkles, ArrowRight, Image as ImageIcon } from "lucide-react";
+import { ScanLine, Upload, Sparkles, ArrowRight, Image as ImageIcon, Car } from "lucide-react";
 import { toast } from "sonner";
 import api, { apiErr } from "@/lib/api";
 
@@ -20,6 +20,16 @@ export default function Inspector() {
     onError: (e) => toast.error(apiErr(e)),
   });
   const d = m.data;
+
+  const saveMut = useMutation({
+    mutationFn: () => api.post("/vehicles", {
+      make: d.make || "Unknown", model: d.model || "", year: d.year || new Date().getFullYear(),
+      status: "incoming", engine_cc: d.engine_cc || 0, cost_mnt: 0, sell_price_mnt: 0,
+      notes: [d.grade ? `Grade ${d.grade}` : "", d.damage_notes || ""].filter(Boolean).join(" · "),
+    }),
+    onSuccess: () => toast.success("Машинуудад нэмлээ"),
+    onError: (e) => toast.error(apiErr(e)),
+  });
 
   const onPick = (f) => {
     if (!f) return;
@@ -104,10 +114,16 @@ export default function Inspector() {
                 </div>
               )}
               {d.damage_notes && <div className="rounded-md bg-overlay-soft px-3 py-2 text-[12px] text-foreground/70"><span className="mono text-[10px] uppercase text-foreground/45">Тэмдэглэл: </span>{d.damage_notes}</div>}
-              <button onClick={toCalculator} data-testid="inspector-to-calc"
-                className="flex w-full items-center justify-center gap-2 rounded-md border border-amber/40 bg-amber/10 py-2.5 text-[12px] font-bold text-amber transition hover:bg-amber/20">
-                Тооцоолуур руу илгээх <ArrowRight size={14} />
-              </button>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <button onClick={toCalculator} data-testid="inspector-to-calc"
+                  className="flex items-center justify-center gap-2 rounded-md border border-amber/40 bg-amber/10 py-2.5 text-[12px] font-bold text-amber transition hover:bg-amber/20">
+                  Тооцоолуур руу <ArrowRight size={14} />
+                </button>
+                <button onClick={() => saveMut.mutate()} disabled={saveMut.isPending} data-testid="inspector-save-vehicle"
+                  className="flex items-center justify-center gap-2 rounded-md border border-border bg-overlay-soft py-2.5 text-[12px] font-bold text-foreground/80 transition hover:bg-overlay-strong disabled:opacity-50">
+                  <Car size={14} /> {saveMut.isPending ? "Хадгалж байна…" : "Машинуудад нэмэх"}
+                </button>
+              </div>
             </div>
           )}
         </div>
