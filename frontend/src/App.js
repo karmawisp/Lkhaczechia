@@ -1,55 +1,55 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Toaster } from "sonner";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import AppShell from "@/components/AppShell";
+import Landing from "@/pages/Landing";
+import Auth from "@/pages/Auth";
+import Dashboard from "@/pages/Dashboard";
+import Calculator from "@/pages/Calculator";
+import Auctions from "@/pages/Auctions";
+import Vehicles from "@/pages/Vehicles";
+import Assistant from "@/pages/Assistant";
+import Studio from "@/pages/Studio";
+import Billing from "@/pages/Billing";
+import Notifications from "@/pages/Notifications";
+import Admin from "@/pages/Admin";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+function Protected({ children }) {
+  const { user, ready } = useAuth();
+  if (!ready) return <div className="grid min-h-screen place-items-center mono text-sm text-foreground/50">Уншиж байна…</div>;
+  if (!user) return <Navigate to="/auth" replace />;
+  return children;
+}
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
+function Shell({ children }) {
   return (
-    <div>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
+    <Protected>
+      <AppShell>{children}</AppShell>
+    </Protected>
   );
-};
+}
 
 function App() {
   return (
-    <div className="App">
+    <AuthProvider>
       <BrowserRouter>
+        <Toaster theme="dark" position="top-right" richColors />
         <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
+          <Route path="/" element={<Landing />} />
+          <Route path="/auth" element={<Auth />} />
+          <Route path="/dashboard" element={<Shell><Dashboard /></Shell>} />
+          <Route path="/calculator" element={<Shell><Calculator /></Shell>} />
+          <Route path="/auctions" element={<Shell><Auctions /></Shell>} />
+          <Route path="/vehicles" element={<Shell><Vehicles /></Shell>} />
+          <Route path="/assistant" element={<Shell><Assistant /></Shell>} />
+          <Route path="/studio" element={<Shell><Studio /></Shell>} />
+          <Route path="/billing" element={<Shell><Billing /></Shell>} />
+          <Route path="/notifications" element={<Shell><Notifications /></Shell>} />
+          <Route path="/admin" element={<Shell><Admin /></Shell>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
-    </div>
+    </AuthProvider>
   );
 }
 

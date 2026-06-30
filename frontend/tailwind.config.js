@@ -1,82 +1,57 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-    darkMode: ["class"],
-    content: [
-    "./src/**/*.{js,jsx,ts,tsx}",
-    "./public/index.html"
-  ],
+  darkMode: ["class"],
+  content: ["./src/**/*.{js,jsx,ts,tsx}", "./public/index.html"],
   theme: {
     extend: {
+      fontFamily: {
+        display: ['"IBM Plex Sans"', "Helvetica Neue", "system-ui", "sans-serif"],
+        sans: ['"IBM Plex Sans"', "Helvetica Neue", "system-ui", "sans-serif"],
+        mono: ['"JetBrains Mono"', '"IBM Plex Mono"', "ui-monospace", "monospace"],
+      },
       borderRadius: {
-        lg: 'var(--radius)',
-        md: 'calc(var(--radius) - 2px)',
-        sm: 'calc(var(--radius) - 4px)'
+        lg: "8px", md: "6px", sm: "4px", xl: "10px", "2xl": "14px",
       },
       colors: {
-        background: 'hsl(var(--background))',
-        foreground: 'hsl(var(--foreground))',
-        card: {
-          DEFAULT: 'hsl(var(--card))',
-          foreground: 'hsl(var(--card-foreground))'
-        },
-        popover: {
-          DEFAULT: 'hsl(var(--popover))',
-          foreground: 'hsl(var(--popover-foreground))'
-        },
-        primary: {
-          DEFAULT: 'hsl(var(--primary))',
-          foreground: 'hsl(var(--primary-foreground))'
-        },
-        secondary: {
-          DEFAULT: 'hsl(var(--secondary))',
-          foreground: 'hsl(var(--secondary-foreground))'
-        },
-        muted: {
-          DEFAULT: 'hsl(var(--muted))',
-          foreground: 'hsl(var(--muted-foreground))'
-        },
-        accent: {
-          DEFAULT: 'hsl(var(--accent))',
-          foreground: 'hsl(var(--accent-foreground))'
-        },
-        destructive: {
-          DEFAULT: 'hsl(var(--destructive))',
-          foreground: 'hsl(var(--destructive-foreground))'
-        },
-        border: 'hsl(var(--border))',
-        input: 'hsl(var(--input))',
-        ring: 'hsl(var(--ring))',
-        chart: {
-          '1': 'hsl(var(--chart-1))',
-          '2': 'hsl(var(--chart-2))',
-          '3': 'hsl(var(--chart-3))',
-          '4': 'hsl(var(--chart-4))',
-          '5': 'hsl(var(--chart-5))'
-        }
+        background: "#07080B",
+        foreground: "#E8ECF5",
+        surface: "#0E1117",
+        "surface-2": "#141821",
+        "surface-3": "#1A1F2B",
+        border: "rgba(255,255,255,0.09)",
+        hairline: "rgba(255,255,255,0.06)",
+        input: "#1A1F2B",
+        ring: "#F0B90B",
+        primary: { DEFAULT: "#F0B90B", foreground: "#07080B" },
+        secondary: { DEFAULT: "#1A1F2B", foreground: "#E8ECF5" },
+        accent: { DEFAULT: "#FF9F0A", foreground: "#07080B" },
+        amber: "#F0B90B",
+        bull: "#16C784",
+        bear: "#F6465D",
+        info: { DEFAULT: "#2962FF", soft: "rgba(41,98,255,0.12)", foreground: "#7AA4FF" },
+        success: { DEFAULT: "#16C784", soft: "rgba(22,199,132,0.10)", foreground: "#5EE3B0" },
+        danger: { DEFAULT: "#F6465D", soft: "rgba(246,70,93,0.10)", foreground: "#FF8A9B" },
+        warning: { DEFAULT: "#FFB020", soft: "rgba(255,176,32,0.10)", foreground: "#FFD06B" },
+        muted: { DEFAULT: "#1A1F2B", foreground: "#8B91A6" },
+        card: { DEFAULT: "#0E1117", foreground: "#E8ECF5" },
+        popover: { DEFAULT: "#141821", foreground: "#E8ECF5" },
+        destructive: { DEFAULT: "#F6465D", foreground: "#07080B" },
+        "overlay-soft": "rgba(255,255,255,0.03)",
+        "overlay-strong": "rgba(255,255,255,0.07)",
+        "success-soft": "rgba(22,199,132,0.10)",
+        "success-foreground": "#5EE3B0",
+        "danger-soft": "rgba(246,70,93,0.10)",
+        "danger-foreground": "#FF8A9B",
       },
       keyframes: {
-        'accordion-down': {
-          from: {
-            height: '0'
-          },
-          to: {
-            height: 'var(--radix-accordion-content-height)'
-          }
-        },
-        'accordion-up': {
-          from: {
-            height: 'var(--radix-accordion-content-height)'
-          },
-          to: {
-            height: '0'
-          }
-        }
+        "accordion-down": { from: { height: "0" }, to: { height: "var(--radix-accordion-content-height)" } },
+        "accordion-up": { from: { height: "var(--radix-accordion-content-height)" }, to: { height: "0" } },
       },
       animation: {
-        'accordion-down': 'accordion-down 0.2s ease-out',
-        'accordion-up': 'accordion-up 0.2s ease-out'
-      }
-    }
+        "accordion-down": "accordion-down 0.2s ease-out",
+        "accordion-up": "accordion-up 0.2s ease-out",
+      },
+    },
   },
   plugins: [require("tailwindcss-animate")],
 };

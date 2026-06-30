@@ -1,0 +1,43 @@
+{
+  "summary": "First full E2E test of AutoProfit AI (FastAPI + React + MongoDB, Mongolian language). Backend: 22/22 pytest cases passed including auth, dashboard, calc, scenarios, opportunities/watchlist, vehicles CRUD, notifications, AI (assistant + intelligence + price-predict + ad), billing packages/checkout, admin stats/users/RBAC. Frontend: demo login via data-testid='auth-demo' works, all nav routes load (dashboard/calculator/auctions/vehicles/assistant/studio/billing/notifications/admin), Calculator inputs+save persist, Auctions list 8 opps with working watch toggle, Vehicles add (TEST_Subaru)/edit modal/delete verified, Assistant chat returns real AI replies in Mongolian, Studio all 3 tabs (intel-result, price-result, ad-result) render real Gemini JSON output, Billing shows 3 plans with correct PRO badge for demo, clicking subscribe-enterprise redirects to real Stripe checkout (checkout.stripe.com/c/pay/cs_test_...), Admin page (admin role) shows stats and user table.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Dashboard", "issues": ["Recharts emits console warning 'width(-1) and height(-1) of chart should be greater than 0' during initial mount – cosmetic only, charts render correctly after first paint. Consider giving the ResponsiveContainer a min-height to silence warning."]},
+      {"screen": "Vehicles edit modal", "issues": ["Close/cancel button has no text content (icon-only) – fine, but consider adding aria-label for accessibility."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Optional: silence Recharts width/height warning on Dashboard charts by setting a min-height on the ResponsiveContainer wrapper.",
+    "Optional: align the vehicle form field test-ids with the originally documented names (review_request mentioned vf-sell_price_mnt / vf-cost_mnt but code uses vf-sell / vf-cost) – update the spec or rename test-ids; functionality works either way."
+  ],
+  "critical_code_review_comments": [
+    "Backend CORS uses allow_origins=['*'] with allow_credentials=False – fine because frontend sends Bearer header in localStorage; the set_cookie httponly cookie path is therefore unused cross-site (would be blocked anyway with '*'). Safe to leave or remove cookie-set if not needed.",
+    "server.py is 643 lines and is a single file. Consider splitting into routers (auth/vehicles/ai/billing/admin) and a separate seed.py once features grow.",
+    "All MongoDB queries correctly project away _id; no ObjectId serialization issues observed.",
+    "Pydantic input validation present on all POST endpoints, status codes (400/401/403/404) used appropriately.",
+    "JWT secret correctly read from env; tokens expire in 7 days – acceptable for a SaaS dev build.",
+    "AI calls use emergentintegrations LlmChat with gemini-3-flash-preview as requested; ai_json fallback regex parses non-strict responses gracefully."
+  ],
+  "updated_files": [
+    "/app/backend/tests/conftest.py (created)",
+    "/app/backend/tests/backend_test.py (created)"
+  ],
+  "success_rate": {"backend": "100% (22/22)", "frontend": "100% of tested flows"},
+  "test_credentials": "admin@autoprofit.ai/admin123, demo@autoprofit.ai/demo123 (both work, seeded from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Backend test created/deleted TEST_ prefixed vehicles and scenarios cleanly. UI test added TEST_Subaru Outback vehicle and deleted it. One auto-registered user (test_XXXX@example.com) remains in users table from register test – harmless, can be filtered out by prefix.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend tests are pytest-based in /app/backend/tests/backend_test.py (run with `pytest /app/backend/tests/ -v --junitxml=/app/test_reports/pytest/pytest_results.xml`). All AI endpoints (Gemini via Emergent LLM key) and Stripe checkout (sk_test_emergent) are live and working. Demo user is on 'pro' plan so on /billing the 'subscribe-pro' button is intentionally disabled with text 'Идэвхтэй багц' – use 'subscribe-enterprise' to test the Stripe redirect. Vehicle form field test-ids are vf-make/vf-model/vf-year/vf-cost/vf-sell/vf-status/vf-save (NOT vf-cost_mnt/vf-sell_price_mnt as in the original review_request).",
+  "rca of the issue": "No bugs found; nothing to RCA."
+}
