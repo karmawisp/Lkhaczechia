@@ -30,8 +30,11 @@ User uploaded a Lovable/Supabase export of "AutoProfit AI" (Japan→Mongolia car
 - AI Assistant (persistent chat, Gemini, Mongolian).
 - AI Studio (Intelligence, Price prediction, Ad writer — Gemini JSON outputs).
 - Billing (3 plans, Stripe checkout + status polling, plan upgrade on payment).
-- Notifications (seeded, mark-all-read), Admin console (stats + users, RBAC).
-- E2E tested: 22/22 backend, 100% frontend flows, no critical issues.
+- Notifications (seeded, mark-all-read), Admin console (stats + users, RBAC, opportunity add/delete management).
+- AI Inspector (/inspector): upload auction-sheet/car image → Gemini vision OCR → structured JSON (make/model/year/engine/mileage/grade/equipment/damage/estimate) → one-click prefill into Calculator.
+- Admin opportunity management: add/delete auction opportunities (replaces pure seed data).
+- Non-admin users redirected away from /admin (AdminShell guard).
+- E2E tested: iter1 22/22 backend + 100% frontend; iter2 new features (Inspector OCR + Admin opps) 100% frontend. No critical issues.
 
 ## Backlog / Next
 - P1: Real auction data source integration (currently seeded), email notifications (Resend), PDF profit report export.

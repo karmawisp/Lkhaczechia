@@ -30,6 +30,14 @@ function Shell({ children }) {
   );
 }
 
+function AdminShell({ children }) {
+  const { user, ready } = useAuth();
+  if (!ready) return <div className="grid min-h-screen place-items-center mono text-sm text-foreground/50">Уншиж байна…</div>;
+  if (!user) return <Navigate to="/auth" replace />;
+  if (user.role !== "admin") return <Navigate to="/dashboard" replace />;
+  return <AppShell>{children}</AppShell>;
+}
+
 function App() {
   return (
     <AuthProvider>
@@ -47,7 +55,7 @@ function App() {
           <Route path="/studio" element={<Shell><Studio /></Shell>} />
           <Route path="/billing" element={<Shell><Billing /></Shell>} />
           <Route path="/notifications" element={<Shell><Notifications /></Shell>} />
-          <Route path="/admin" element={<Shell><Admin /></Shell>} />
+          <Route path="/admin" element={<AdminShell><Admin /></AdminShell>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
